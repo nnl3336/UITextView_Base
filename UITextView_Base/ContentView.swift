@@ -9,14 +9,74 @@ import UIKit
 import SwiftUI
 
 struct ContentView: View {
-    @State private var text = "初期テキスト"
+    @State private var fruits = ["りんご", "みかん", "バナナ"]
 
     var body: some View {
-        TextViewWrapper(text: $text)
-            .frame(height: 200)
-            .padding()
+        ListViewControllerWrapper(items: fruits)
+            //.frame(height: 400) // UITableView は高さが必要
+            //.padding()
     }
 }
+
+
+//UITableView
+
+struct ListViewControllerWrapper: UIViewControllerRepresentable {
+
+    var items: [String]
+
+    func makeUIViewController(context: Context) -> UINavigationController {
+        let listVC = ListViewController()
+        listVC.items = items
+        let nav = UINavigationController(rootViewController: listVC)
+        return nav
+    }
+
+    func updateUIViewController(_ uiViewController: UINavigationController, context: Context) {
+        if let listVC = uiViewController.viewControllers.first as? ListViewController {
+            listVC.items = items
+            listVC.tableView.reloadData()
+        }
+    }
+}
+
+class ListViewController: UITableViewController {
+
+    var items = ["りんご", "みかん", "バナナ"]
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.title = "フルーツ一覧"
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
+    }
+
+    // MARK: - UITableViewDataSource
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return items.count
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
+        cell.textLabel?.text = items[indexPath.row]
+        return cell
+    }
+
+    // MARK: - UITableViewDelegate
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+
+        // 遷移先のViewControllerを作成
+        let detailVC = DetailViewController()
+        detailVC.itemName = items[indexPath.row] // データを渡す
+
+        // プッシュ遷移
+        self.navigationController?.pushViewController(detailVC, animated: true)
+    }
+}
+
+//UITextView
 
 struct TextViewWrapper: UIViewRepresentable {
     @Binding var text: String  // SwiftUI と連携するテキスト
@@ -26,6 +86,11 @@ struct TextViewWrapper: UIViewRepresentable {
         textView.font = UIFont.systemFont(ofSize: 18)
         textView.delegate = context.coordinator  // Delegate を設定
         textView.isEditable = true
+        
+        DispatchQueue.main.async {
+            textView.becomeFirstResponder()
+        }
+        
         return textView
     }
 
@@ -70,38 +135,3 @@ class DetailViewController: UIViewController {
     }
 }
 
-class ListViewController: UITableViewController {
-
-    let items = ["りんご", "みかん", "バナナ"]
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        self.title = "フルーツ一覧"
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
-    }
-
-    // MARK: - UITableViewDataSource
-
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return items.count
-    }
-
-    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
-        cell.textLabel?.text = items[indexPath.row]
-        return cell
-    }
-
-    // MARK: - UITableViewDelegate
-
-    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        tableView.deselectRow(at: indexPath, animated: true)
-
-        // 遷移先のViewControllerを作成
-        let detailVC = DetailViewController()
-        detailVC.itemName = items[indexPath.row] // データを渡す
-
-        // プッシュ遷移
-        self.navigationController?.pushViewController(detailVC, animated: true)
-    }
-}
